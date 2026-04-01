@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace='com.brexa.used.mapper.MemberMapper'>
+	<!-- 회원등록 -->
+	<insert id="memberJoin" parameterType="MemberVO">
+		INSERT INTO MEMBER
+		(MNO, MNAME, MID, MPW, MBIRTH, MPHONE, MMAIL, MINSERTDATE, MUPDATEDATE, MDELETEYN)
+		VALUES
+		(#{mno}, #{mname}, #{mid}, #{mpw}, #{mbirth}, #{mphone}, #{mmail}, NOW(), NOW(), 'Y')
+	</insert>
+	
+	<!-- 채번 -->
+	<select id="maxno" resultType="java.lang.Integer">
+		SELECT IFNULL(MAX(SUBSTRING(MNO,10,3)),0)+1 AS 'MAXNO'
+		FROM MEMBER
+		WHERE SUBSTRING(MNO,2,8) = DATE_FORMAT(NOW(), '%Y%m%d')
+	</select>
+	
+	<!-- 아이디 중복확인 -->
+	<select id="idCheck" parameterType="java.lang.String" resultType="java.lang.Integer">
+		SELECT COUNT(MID) FROM MEMBER WHERE MID = #{mid}
+	</select>
+	
+	<!-- 회원수정 -->
+	<update id="memberUpdate" parameterType="MemberVO">
+		UPDATE MEMBER SET
+			MNAME = #{mname},
+			MBIRTH = #{mbirth},
+			MPHONE = #{mphone},
+			MMAIL = #{mmail},
+			MUPDATEDATE = NOW()
+		WHERE MNO = #{mno}
+	</update>
+	
+	<!-- 아이디 일치 회원 찾기 -->
+	<select id="selectID" parameterType="java.lang.String" resultType="MemberVO">
+		SELECT * FROM MEMBER
+		WHERE MDELETEYN != 'N'
+		AND MID = #{mid}
+	</select>
+	
+	<!-- 아이디 찾기 -->
+	<select id="searchID" parameterType="MemberVO" resultType="java.lang.String">
+		SELECT MID FROM MEMBER 
+		WHERE MDELETEYN = 'Y'
+		AND MNAME = #{mname}
+		AND MPHONE = #{mphone}	
+	</select>
+	
+	<!-- 비밀번호 찾기 -->
+	<select id="searchPW" parameterType="MemberVO" resultType="java.lang.String">
+		SELECT MID FROM MEMBER
+		WHERE MDELETEYN = 'Y'
+		AND MNAME = #{mname}
+		AND MID = #{mid}
+		AND MPHONE = #{mphone}
+	</select>
+	
+	<!-- 임시 비밀번호 업데이트 -->
+	<update id="pwUpdate" parameterType="MemberVO">
+		UPDATE MEMBER SET
+			MPW = #{mpw},
+			MUPDATEDATE = NOW()
+		WHERE MID = #{mid}
+	</update>
+	
+	<!-- 회원탈퇴 -->
+	<update id="memberDelete" parameterType="java.lang.String">
+		UPDATE MEMBER SET
+			MDELETEYN = 'N',
+			MUPDATEDATE = NOW()
+		WHERE MNO = #{mno}
+	</update>
+	
+	<!-- 회원리스트 -->
+	<select id="memberList" parameterType="SearchCondition" resultType="MemberVO">
+		SELECT MNO, MNAME, MID FROM MEMBER
+		WHERE MDELETEYN != 'N'
+		<include refid="searchCondition"/>
+			ORDER BY MNAME DESC
+			LIMIT #{offset}, #{pageSize}  
+	</select>
+	
+	<!-- 상세조회 -->
+	<select id="memberOne" parameterType="java.lang.String" resultType="MemberVO">
+		SELECT * FROM MEMBER WHERE MNO = #{mno}
+	</select>
+	
+	<!-- 회원수 카운트 -->
+	<select id="memberCnt" parameterType="SearchCondition" resultType="java.lang.Integer">
+		SELECT COUNT(*) FROM MEMBER WHERE MDELETEYN != 'N'
+		<include refid="searchCondition"/>
+	</select>
+	
+	<!-- 옵션에 따라 쿼리문!!! 소문자로 차이주기 -->
+	<sql id="searchCondition">
+		<choose>
+			<when test='option == "NA"'>
+				AND MNAME LIKE CONCAT('%', #{keyword},'%')
+			</when>
+			<when test='option == "ID"'>
+				AND MID LIKE CONCAT('%', #{keyword},'%')
+			</when>
+		</choose>
+	</sql>
+	
+	<update id="updateRcnt">
+      UPDATE MEMBER 
+      SET RCNT = RCNT + 1 
+      WHERE MNO = #{mno}
+   </update>
+	
+	<!-- 계정정지 -->
+	<update id="repoBan" parameterType="ReportVO">
+		UPDATE MEMBER SET MDELETEYN = 'S' WHERE MNO = #{mno}
+	</update>
+	
+</mapper>
